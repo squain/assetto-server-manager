@@ -1,9 +1,8 @@
 package views
 
 import (
-	"bytes"
 	"html/template"
-	"io"
+	"io/fs"
 	"path/filepath"
 	"strings"
 )
@@ -13,39 +12,44 @@ type TemplateLoader struct {
 }
 
 func (t *TemplateLoader) Init() error {
-	for fname, data := range _escData {
-		if data.IsDir() {
-			continue
+	// Walk through the embedded filesystem to find pages and partials
+	fs.WalkDir(FS, "pages", func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
 		}
 
-		if strings.HasPrefix(fname, "/pages/") {
-			t.pages = append(t.pages, fname)
-		} else if strings.HasPrefix(fname, "/partials/") {
-			t.partials = append(t.partials, fname)
+		if !d.IsDir() {
+			t.pages = append(t.pages, "/"+path)
 		}
-	}
+		return nil
+	})
+
+	fs.WalkDir(FS, "partials", func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+
+		if !d.IsDir() {
+			t.partials = append(t.partials, "/"+path)
+		}
+		return nil
+	})
 
 	return nil
 }
 
 func (t *TemplateLoader) fileContents(name string) (string, error) {
-	f, err := _escStatic.Open(name)
+	// Remove leading slash if present
+	if strings.HasPrefix(name, "/") {
+		name = name[1:]
+	}
 
+	data, err := FS.ReadFile(name)
 	if err != nil {
 		return "", err
 	}
 
-	defer f.Close()
-
-	buf := new(bytes.Buffer)
-
-	_, err = io.Copy(buf, f)
-
-	if err != nil {
-		return "", nil
-	}
-
-	return buf.String(), nil
+	return string(data), nil
 }
 
 func (t *TemplateLoader) Templates(funcs template.FuncMap) (map[string]*template.Template, error) {

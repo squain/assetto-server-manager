@@ -324,8 +324,12 @@ func (th *TracksHandler) trackImage(w http.ResponseWriter, r *http.Request) {
 	n, err := th.trackManager.GetTrackImage(w, track, layout)
 
 	if err != nil {
-		image := static.FSMustByte(false, "/img/no-preview-general.png")
-		_, _ = w.Write(image)
+		imageData, err := static.FS.ReadFile("img/no-preview-general.png")
+		if err != nil {
+			http.Error(w, "Could not load default image", http.StatusInternalServerError)
+			return
+		}
+		_, _ = w.Write(imageData)
 	} else {
 		w.Header().Add("Content-Length", strconv.Itoa(int(n)))
 	}

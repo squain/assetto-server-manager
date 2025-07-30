@@ -71,7 +71,8 @@ func main() {
 		filesystem = http.Dir("static")
 	} else {
 		templateLoader = &views.TemplateLoader{}
-		filesystem = static.FS(false)
+		// Update to use embed.FS directly instead of calling it as a function
+		filesystem = http.FS(static.FS)
 	}
 
 	resolver, err := servermanager.NewResolver(templateLoader, os.Getenv("FILESYSTEM_HTML") == "true", store)

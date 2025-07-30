@@ -18,30 +18,46 @@ import (
 func EncodeFormData(data interface{}, r *http.Request) (template.HTML, error) {
 	buf := new(bytes.Buffer)
 
-	enc := formulate.NewEncoder(buf, &decorator{})
+	enc := formulate.NewEncoder(buf, r, &decorator{})
 	enc.SetFormat(true)
-	enc.AddShowCondition("premium", Premium)
-	enc.AddShowCondition("open", func() bool {
+
+	// Create show condition functions that operate on the StructField parameter
+	// but use the *http.Request from closure
+	premiumCond := formulate.ShowConditionFunc(func(_ formulate.StructField) bool {
+		return Premium()
+	})
+
+	openCond := formulate.ShowConditionFunc(func(_ formulate.StructField) bool {
 		if !IsHosted {
 			return true
 		}
 
 		account := AccountFromRequest(r)
-
 		return account.Name == adminUserName
 	})
-	enc.AddShowCondition("read", func() bool {
+
+	readCond := formulate.ShowConditionFunc(func(_ formulate.StructField) bool {
 		return ReadAccess(r)()
 	})
-	enc.AddShowCondition("write", func() bool {
+
+	writeCond := formulate.ShowConditionFunc(func(_ formulate.StructField) bool {
 		return WriteAccess(r)()
 	})
-	enc.AddShowCondition("delete", func() bool {
+
+	deleteCond := formulate.ShowConditionFunc(func(_ formulate.StructField) bool {
 		return DeleteAccess(r)()
 	})
-	enc.AddShowCondition("admin", func() bool {
+
+	adminCond := formulate.ShowConditionFunc(func(_ formulate.StructField) bool {
 		return AdminAccess(r)()
 	})
+
+	enc.AddShowCondition("premium", premiumCond)
+	enc.AddShowCondition("open", openCond)
+	enc.AddShowCondition("read", readCond)
+	enc.AddShowCondition("write", writeCond)
+	enc.AddShowCondition("delete", deleteCond)
+	enc.AddShowCondition("admin", adminCond)
 
 	if err := enc.Encode(data); err != nil {
 		return "", err
