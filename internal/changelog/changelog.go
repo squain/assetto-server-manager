@@ -1,16 +1,19 @@
 package changelog
 
 import (
+	"embed"
 	"html/template"
 
 	"github.com/russross/blackfriday"
 )
 
-// Pack changelog into this package
-//go:generate esc -o changelog_embed.go -pkg=changelog ../../CHANGELOG.md
+// Embed changelog file
+//
+//go:embed ../../CHANGELOG.md
+var FS embed.FS
 
 func LoadChangelog() (template.HTML, error) {
-	changelog, err := FSByte(false, "/CHANGELOG.md")
+	changelog, err := FS.ReadFile("../../CHANGELOG.md")
 
 	if err != nil {
 		return "", err
