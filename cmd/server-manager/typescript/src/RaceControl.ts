@@ -987,10 +987,13 @@ class LiveTimings implements WebsocketHandler {
         const $tbody = $table.find("tbody");
         const that = this;
 
-        $($tbody.find("tr:not(:nth-child(1))").get().sort(function (a: HTMLTableElement, b: HTMLTableElement): number {
+        $($tbody.find("tr:not(:nth-child(1))").get().sort(function (a, b): number {
+            const rowA = a as HTMLTableRowElement;
+            const rowB = b as HTMLTableRowElement;
+
             if (that.raceControl.status.SessionInfo.Type == SessionType.Race) {
-                let lapsA = parseInt($(a).find("td:nth-child(4)").text(), 10);
-                let lapsB = parseInt($(b).find("td:nth-child(4)").text(), 10);
+                let lapsA = parseInt($(rowA).find("td:nth-child(4)").text(), 10);
+                let lapsB = parseInt($(rowB).find("td:nth-child(4)").text(), 10);
 
                 if (lapsA !== 0 && lapsB !== 0 && lapsA < lapsB) {
                     return 1;
@@ -1000,8 +1003,8 @@ class LiveTimings implements WebsocketHandler {
                     return -1;
                 }
             } else {
-                let timeA = $(a).find("td:nth-child(3)").text();
-                let timeB = $(b).find("td:nth-child(3)").text();
+                let timeA = $(rowA).find("td:nth-child(3)").text();
+                let timeB = $(rowB).find("td:nth-child(3)").text();
 
                 if (timeA !== "" && timeB !== "" && timeA < timeB) {
                     return -1;

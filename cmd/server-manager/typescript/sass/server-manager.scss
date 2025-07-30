@@ -1,5 +1,6 @@
 // bootstrap
-@import "bootswatch/dist/lumen/variables";
+// Use a direct variable import without _variables prefix
+@import "variables";
 
 $info: $purple;
 

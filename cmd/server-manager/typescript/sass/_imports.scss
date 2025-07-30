@@ -1,13 +1,19 @@
+// Use the Bootstrap Sass source
+@import "bootstrap/scss/functions";
+@import "bootstrap/scss/variables";
+@import "bootstrap/scss/mixins";
 
+// Bootswatch theme
+@import "bootswatch/dist/lumen/variables";
 @import "bootstrap/scss/bootstrap";
 @import "bootswatch/dist/lumen/bootswatch";
 
-// ui elements
-@import "bootstrap-switch/dist/css/bootstrap3/bootstrap-switch";
-@import "multiselect/css/multi-select";
-@import "summernote/dist/summernote-bs4";
-@import "select2/dist/css/select2";
-@import "@ttskch/select2-bootstrap4-theme/dist/select2-bootstrap4";
+// ui elements - updated with correct file paths
+@import "bootstrap5-toggle/css/bootstrap5-toggle.min.css";
+@import "multiselect/css/multi-select.css"; // Fixed path with file extension
+@import "summernote/dist/summernote-lite.css";
+@import "select2/dist/css/select2.css"; // Added file extension
+@import "select2-bootstrap-5-theme/dist/select2-bootstrap-5-theme.min.css"; // Updated theme for Bootstrap 5
 
 
 // app
@@ -21,9 +27,12 @@
 @import "race-weekend";
 @import "car-details";
 @import "calendar";
-@import "@fullcalendar/core/main";
-@import "@fullcalendar/timegrid/main";
-@import "@fullcalendar/daygrid/main";
-@import "@fullcalendar/list/main";
-@import "@fullcalendar/bootstrap/main";
+
+// Updated FullCalendar imports for version 6
+@import "@fullcalendar/core/index.css";
+@import "@fullcalendar/timegrid/index.css";
+@import "@fullcalendar/daygrid/index.css";
+@import "@fullcalendar/list/index.css";
+@import "@fullcalendar/bootstrap/index.css";
+
 @import "dragula/dist/dragula";

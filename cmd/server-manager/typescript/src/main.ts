@@ -1,7 +1,7 @@
 import "jquery";
 import "bootstrap";
-import "bootstrap-switch";
-import "summernote/dist/summernote-bs4";
+import "bootstrap5-toggle";
+import "summernote";
 import "multiselect";
 import "moment";
 import "moment-timezone";

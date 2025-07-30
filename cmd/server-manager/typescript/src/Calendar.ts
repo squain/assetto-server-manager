@@ -12,11 +12,11 @@ document.addEventListener('DOMContentLoaded', function() {
 
     let calendar = new Calendar(calendarEl, {
         plugins: [ timeGridPlugin, listPlugin, bootstrapPlugin ],
-        defaultView: 'timeGridThreeDay',
+        initialView: 'timeGridThreeDay',
         events: '/calendar.json',
         themeSystem: 'bootstrap',
 
-        header: {
+        headerToolbar: {
             center: 'timeGridWeek,timeGridThreeDay,listWeek' // buttons for switching between views
         },
         views: {
@@ -27,7 +27,7 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         },
 
-        eventRender: function(info) {
+        eventDidMount: function(info) {
             let $title = $(info.el).find('.fc-title');
             let $time = $(info.el).find('.fc-time');
 
@@ -57,7 +57,6 @@ document.addEventListener('DOMContentLoaded', function() {
 
         nowIndicator: true,
         allDaySlot: false,
-        timeGridEventMinHeight: 100,
         height: 800,
 
         contentHeight: 1000,

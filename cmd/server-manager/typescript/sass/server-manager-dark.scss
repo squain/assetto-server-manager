@@ -1,5 +1,5 @@
 // bootstrap
-@import "bootswatch/dist/lumen/variables";
+@import "variables"; // Using our bridge file
 
 // NOTE: DO NOT ADD IMPORTS HERE, PUT THEM IN _imports.scss
 
@@ -212,4 +212,3 @@ svg path.race-weekend-arrow {
 .table-secondary {
   color: $black !important;
 }
-
