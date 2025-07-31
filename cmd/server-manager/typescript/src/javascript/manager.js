@@ -14,16 +14,115 @@ export function EntryPoint() {
 
     $document = $(document);
 
-    // init bootstrap-switch
-    $.fn.bootstrapSwitch.defaults.size = 'small';
-    $.fn.bootstrapSwitch.defaults.animate = false;
-    $.fn.bootstrapSwitch.defaults.onColor = "success";
-    $document.find("input[type='checkbox']:not(input[name='EntryList.OverwriteAllEvents']:hidden):not(input[name='session-start-after-parent']:hidden)").bootstrapSwitch();
+    // Initialize Bootstrap 5 switches
+    initBootstrapSwitches();
 
     championships.init();
     $document.find(".race-setup").each(function (index, elem) {
         new RaceSetup($(elem));
     });
+
+    // Function to initialize Bootstrap 5 switches
+    function initBootstrapSwitches() {
+        // Find all eligible checkboxes and convert them to Bootstrap 5 switches
+        $document.find("input[type='checkbox']:not(input[name='EntryList.OverwriteAllEvents']:hidden):not(input[name='session-start-after-parent']:hidden)").each(function() {
+            const $checkbox = $(this);
+            const id = $checkbox.attr('id') || 'switch-' + Math.random().toString(36).substr(2, 9);
+            const name = $checkbox.attr('name') || '';
+            const isChecked = $checkbox.is(':checked');
+            const isDisabled = $checkbox.is(':disabled');
+            const $parent = $checkbox.parent();
+
+            // Set the ID if it wasn't already set
+            $checkbox.attr('id', id);
+
+            // Only wrap if not already in a form-switch
+            if (!$parent.hasClass('form-switch')) {
+                // Create switch markup
+                const $switch = $(`
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" id="${id}" name="${name}" ${isChecked ? 'checked' : ''} ${isDisabled ? 'disabled' : ''}>
+                        <label class="form-check-label" for="${id}"></label>
+                    </div>
+                `);
+
+                // Copy over all attributes from the original checkbox
+                $.each($checkbox[0].attributes, function() {
+                    if(this.name !== 'type' && this.name !== 'class' && this.name !== 'id' && this.name !== 'name' && this.name !== 'checked' && this.name !== 'disabled') {
+                        $switch.find('input').attr(this.name, this.value);
+                    }
+                });
+
+                // Replace the original checkbox with the switch
+                $checkbox.replaceWith($switch);
+            }
+        });
+
+        // Add jQuery methods to mimic bootstrapSwitch functionality
+        $.fn.bootstrapSwitch = function(action, state) {
+            if (!action) {
+                // Initialize the switch (no-op since we already converted it)
+                return this;
+            }
+
+            const $this = this;
+
+            switch(action) {
+                case 'state':
+                    if (state === undefined) {
+                        // Get state (is checked)
+                        return $this.is(':checked');
+                    } else {
+                        // Set state
+                        $this.prop('checked', state);
+
+                        // Trigger the change event to simulate bootstrapSwitch behavior
+                        if ($this.data('previous-state') !== state) {
+                            $this.trigger('change');
+                            const evt = $.Event('switchChange.bootstrapSwitch', {
+                                originalEvent: {
+                                    type: 'change',
+                                }
+                            });
+                            $this.trigger(evt, state);
+                        }
+
+                        $this.data('previous-state', state);
+                        return $this;
+                    }
+
+                case 'disabled':
+                    // Set disabled state
+                    $this.prop('disabled', state);
+                    return $this;
+
+                default:
+                    return $this;
+            }
+        };
+
+        // Add defaults object to maintain backward compatibility
+        $.fn.bootstrapSwitch.defaults = {
+            size: 'small',
+            animate: false,
+            onColor: 'success'
+        };
+
+        // Handle switchChange events by attaching to the change event
+        $(document).on('change', '.form-check-input', function() {
+            const $this = $(this);
+            const isChecked = $this.is(':checked');
+
+            // Trigger the bootstrapSwitch event for backward compatibility
+            const evt = $.Event('switchChange.bootstrapSwitch', {
+                originalEvent: {
+                    type: 'change',
+                }
+            });
+
+            $this.trigger(evt, isChecked);
+        });
+    }
 
     $document.find("#open-in-simres").each(function (index, elem) {
         let query = window.location.search;
