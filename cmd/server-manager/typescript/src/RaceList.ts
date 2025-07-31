@@ -32,6 +32,10 @@ export class RaceList {
             $.get(modalContentURL).then((data: string) => {
                 let $eventDetailsModal = $("#race-details-modal");
                 $eventDetailsModal.html(data);
+
+                // Initialize Bootstrap 5 switches on checkboxes
+                // bootstrapSwitch() is kept for backward compatibility, but now it does
+                // native Bootstrap 5 switch conversion
                 $eventDetailsModal.find("input[type='checkbox']").bootstrapSwitch();
                 $eventDetailsModal.modal();
             });

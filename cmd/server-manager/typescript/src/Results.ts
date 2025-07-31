@@ -1,4 +1,3 @@
-
 export class Results {
     constructor() {
         $(document).on("submit", "#collision-form", Results.processCollisionForm.bind(this));

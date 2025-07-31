@@ -8,11 +8,13 @@ export class SpectatorCar {
             return;
         }
 
-        this.$spectatorToggle.on('switchChange.bootstrapSwitch', () => { this.toggleSpectatorOptions() });
+        // Use standard change event which our bootstrapSwitch compatibility layer will handle
+        this.$spectatorToggle.on('change', () => { this.toggleSpectatorOptions() });
         this.toggleSpectatorOptions();
     }
 
     public toggleSpectatorOptions() {
+        // The is(':checked') can be used directly, but we maintain compatibility with bootstrapSwitch('state')
         if (this.$spectatorToggle.bootstrapSwitch('state')) {
             $(".visible-spectator-enabled").show();
         } else {
