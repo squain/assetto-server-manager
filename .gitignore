@@ -2,6 +2,7 @@
 server-install
 docker-compose.yml
 cmd/championship-import
+cmd/server-manager/server
 server-manager.log
 server_manager.db
 config.yml
