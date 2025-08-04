@@ -1,0 +1,77 @@
+FROM golang:1.24 AS build
+
+WORKDIR /app
+ENV GO111MODULE=on
+
+# Copy and download dependencies first for better caching
+COPY go.mod go.sum ./
+RUN go mod download && go mod verify
+
+# Copy source code
+COPY . .
+
+# Install build tools
+RUN go install github.com/akavel/rsrc@v0.10.2
+RUN go install github.com/mjibson/esc@latest
+
+# Build for linux
+RUN VERSION=docker make generate && \
+    cd cmd/server-manager && \
+    go build -o server-manager
+
+# Final stage using a minimal image
+FROM debian:bookworm-slim
+
+# Install required runtime dependencies
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+      ca-certificates \
+      curl \
+      zlib1g && \
+    apt-get clean && \
+    rm -rf /var/lib/apt/lists/*
+
+# Create user and directories
+ENV SERVER_USER=assetto \
+    SERVER_MANAGER_DIR=/home/assetto/server-manager/ \
+    SERVER_INSTALL_DIR=/home/assetto/server-manager/assetto \
+    STEAMCMD_URL="http://media.steampowered.com/installer/steamcmd_linux.tar.gz" \
+    STEAMROOT=/opt/steamcmd
+
+RUN useradd -ms /bin/bash ${SERVER_USER} && \
+    mkdir -p ${SERVER_MANAGER_DIR} ${SERVER_INSTALL_DIR} && \
+    chown -R ${SERVER_USER}:${SERVER_USER} ${SERVER_MANAGER_DIR} ${SERVER_INSTALL_DIR}
+
+# Install SteamCMD if needed for x86_64 architecture
+RUN if [ "$(uname -m)" = "x86_64" ]; then \
+      apt-get update && \
+      apt-get install -y --no-install-recommends \
+        lib32gcc-s1 \
+        lib32stdc++6 \
+        lib32z1 && \
+      apt-get clean && \
+      rm -rf /var/lib/apt/lists/* && \
+      mkdir -p ${STEAMROOT} && \
+      curl -s ${STEAMCMD_URL} | tar -xz -C ${STEAMROOT} && \
+      chmod +x ${STEAMROOT}/steamcmd.sh && \
+      ${STEAMROOT}/steamcmd.sh +login anonymous +quit || true; \
+    fi
+
+# Copy config from source
+COPY --chown=${SERVER_USER}:${SERVER_USER} cmd/server-manager/config.example.yml ${SERVER_MANAGER_DIR}/config.yml
+
+# Copy the built binary from build stage
+COPY --from=build --chown=${SERVER_USER}:${SERVER_USER} /app/cmd/server-manager/server-manager /usr/bin/
+
+# Add steamcmd to PATH for x86_64
+ENV PATH="${STEAMROOT}:${PATH}"
+
+# Switch to non-root user
+USER ${SERVER_USER}
+WORKDIR ${SERVER_MANAGER_DIR}
+
+# Set up volumes and ports
+VOLUME ["${SERVER_INSTALL_DIR}"]
+EXPOSE 8772 9600 8081
+
+ENTRYPOINT ["server-manager"]
