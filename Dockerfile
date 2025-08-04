@@ -2,11 +2,11 @@ FROM golang:1.24 AS build
 
 ARG SM_VERSION
 ENV DEBIAN_FRONTEND=noninteractive \
-    BUILD_DIR=${GOPATH}/src/github.com/JustaPenguin/assetto-server-manager \
+    BUILD_DIR=${GOPATH}/src/github.com/squain/assetto-server-manager \
     GO111MODULE=on
 
-# Install build dependencies
-RUN curl -sL https://deb.nodesource.com/setup_22.x | bash - && \
+# Install build dependencies including Node.js
+RUN curl -fsSL https://deb.nodesource.com/setup_22.x | bash - && \
     apt-get update && \
     apt-get install -y --no-install-recommends \
       build-essential \
@@ -25,7 +25,8 @@ COPY . .
 RUN go mod download && \
     go mod tidy && \
     go install github.com/akavel/rsrc@v0.10.2 && \
-    rm -rf cmd/server-manager/typescript/node_modules && \
+    # Install TypeScript dependencies
+    cd cmd/server-manager/typescript && npm ci && cd ../../.. && \
     VERSION=${SM_VERSION} make deploy && \
     mv cmd/server-manager/build/linux/server-manager /usr/bin/
 
