@@ -193,6 +193,13 @@ export function EntryPoint() {
         window.scrollBy(0, -100);
     });
 
+    // Add click handler for custom race details button
+    $document.find(".custom-race-details").click(function(e) {
+        e.preventDefault();
+        let raceID = $(this).data("race-id");
+        window.location.href = "/custom/view/" + raceID;
+    });
+
     $('form').submit(function () {
         $(this).find('input[type="checkbox"]').each(function () {
             let $checkbox = $(this);
