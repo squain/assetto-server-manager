@@ -1,87 +1,77 @@
-FROM golang:1.24 AS build
+FROM golang:1.24-alpine AS build
 
 ARG SM_VERSION
-ENV DEBIAN_FRONTEND=noninteractive \
-    BUILD_DIR=${GOPATH}/src/github.com/squain/assetto-server-manager \
+ENV BUILD_DIR=/go/src/github.com/squain/assetto-server-manager \
     GO111MODULE=on
 
-# Install build dependencies including Node.js
-RUN curl -fsSL https://deb.nodesource.com/setup_22.x | bash - && \
-    apt-get update && \
-    apt-get install -y --no-install-recommends \
-      build-essential \
-      libssl-dev \
+# Use Node.js image for building Node dependencies
+FROM node:22-alpine AS node-build
+WORKDIR /app
+COPY cmd/server-manager/typescript ./typescript
+RUN cd typescript && npm ci
+
+# Back to the build stage
+FROM golang:1.24-alpine AS go-build
+
+ARG SM_VERSION
+ENV BUILD_DIR=/go/src/github.com/J/assetto-server-manager \
+    GO111MODULE=on
+
+# Install build dependencies including Node.js from the node image
+COPY --from=node:22-alpine /usr/local/bin/node /usr/local/bin/
+COPY --from=node:22-alpine /usr/local/lib/node_modules /usr/local/lib/node_modules
+RUN ln -s /usr/local/lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm && \
+    ln -s /usr/local/lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx && \
+    apk add --no-cache \
+      build-base \
+      openssl-dev \
       curl \
-      nodejs \
-      tofrodos \
       dos2unix \
-      zip && \
-    apt-get clean && \
-    rm -rf /var/lib/apt/lists/*
+      zip \
+      bash
 
 # Add source and build
 WORKDIR ${BUILD_DIR}
 COPY . .
+COPY --from=node-build /app/typescript/node_modules ./cmd/server-manager/typescript/node_modules
 RUN go mod download && \
     go mod tidy && \
     go install github.com/akavel/rsrc@v0.10.2 && \
-    # Install TypeScript dependencies
-    cd cmd/server-manager/typescript && npm ci && cd ../../.. && \
     VERSION=${SM_VERSION} make deploy && \
     mv cmd/server-manager/build/linux/server-manager /usr/bin/
 
-FROM ubuntu:24.04 AS run
+FROM golang:1.24-alpine AS run
 
 LABEL maintainer="Callum Jones <cj@icj.me>"
 
-ENV DEBIAN_FRONTEND=noninteractive \
-    SERVER_USER=assetto \
+ENV SERVER_USER=assetto \
     SERVER_MANAGER_DIR=/home/assetto/server-manager/ \
     SERVER_INSTALL_DIR=/home/assetto/server-manager/assetto \
-    LANG=C.UTF-8 \
-    STEAMCMD_URL="http://media.steampowered.com/installer/steamcmd_linux.tar.gz" \
-    STEAMROOT=/opt/steamcmd
+    LANG=C.UTF-8
 
-# Install dependencies in a single layer
-RUN apt-get update && \
-    apt-get install -y --no-install-recommends \
-      build-essential \
-      libssl-dev \
+# Copy Node.js from the official image
+COPY --from=node:22-alpine /usr/local/bin/node /usr/local/bin/
+COPY --from=node:22-alpine /usr/local/lib/node_modules /usr/local/lib/node_modules
+RUN ln -s /usr/local/lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm && \
+    ln -s /usr/local/lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx
+
+# Install runtime dependencies
+RUN apk add --no-cache \
+      openssl \
       curl \
-      nodejs \
-      zlib1g \
-      ca-certificates && \
-    # Install 32-bit libraries only on x86_64 architecture
-    if [ "$(uname -m)" = "x86_64" ]; then \
-      apt-get install -y --no-install-recommends \
-        lib32gcc-s1 \
-        lib32stdc++6 \
-        lib32z1; \
-    fi && \
-    # Install Node.js
-    curl -sL https://deb.nodesource.com/setup_18.x | bash - && \
-    apt-get update && \
-    apt-get install -y --no-install-recommends nodejs && \
-    apt-get clean && \
-    rm -rf /var/lib/apt/lists/* && \
-    # Set up steam
-    mkdir -p ${STEAMROOT} && \
+      ca-certificates \
+      bash \
+      libstdc++ \
+      zlib \
+      shadow && \
     # Create user and directories
-    useradd -ms /bin/bash ${SERVER_USER} && \
+    adduser -D -h /home/${SERVER_USER} ${SERVER_USER} && \
     mkdir -p ${SERVER_MANAGER_DIR} ${SERVER_INSTALL_DIR} && \
     chown -R ${SERVER_USER}:${SERVER_USER} ${SERVER_MANAGER_DIR} ${SERVER_INSTALL_DIR}
 
-# Install SteamCMD
-WORKDIR ${STEAMROOT}
-RUN curl -s ${STEAMCMD_URL} | tar -xz && \
-    chmod +x steamcmd.sh && \
-    ./steamcmd.sh +login anonymous +quit || true
-
-# Add steamcmd to PATH
-ENV PATH="${STEAMROOT}:${PATH}"
-
 # Copy server manager from build stage
-COPY --from=build /usr/bin/server-manager /usr/bin/
+COPY --from=go-build /usr/bin/server-manager /usr/bin/
+
 
 # Switch to non-root user
 USER ${SERVER_USER}

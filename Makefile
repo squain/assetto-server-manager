@@ -3,8 +3,6 @@ ifeq ($(VERSION),)
 VERSION := "unstable"
 endif
 
-# enable go modules
-export GO111MODULE=on
 
 all: clean vet test assets build
 
