@@ -1,0 +1,49 @@
+version: "2"
+
+run:
+  timeout: 30m
+
+linters:
+  default: none
+  enable:
+    - bodyclose
+    - misspell
+    - revive
+    - unconvert
+    - depguard
+  settings:
+    depguard:
+      rules:
+        main:
+          list-mode: lax
+          allow:
+            - $all
+    revive:
+      rules:
+        - name: exported
+          disabled: true
+        - name: package-comments
+          disabled: true
+        - name: unused-parameter
+          disabled: true
+        - name: indent-error-flow
+          disabled: true
+        - name: superfluous-else
+          disabled: true
+        - name: empty-block
+          disabled: true
+  exclusions:
+    paths:
+      - content_cars_skins.go
+      - plugin_kissmyrank_config.go
+      - plugin_realpenalty_config.go
+
+formatters:
+  enable:
+    - gofmt
+    - goimports
+  exclusions:
+    paths:
+      - content_cars_skins.go
+      - plugin_kissmyrank_config.go
+      - plugin_realpenalty_config.go

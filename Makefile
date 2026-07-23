@@ -3,11 +3,13 @@ ifeq ($(VERSION),)
 VERSION := "unstable"
 endif
 
+GOLANGCI_LINT_VERSION := 2.12.2
 
 all: clean vet test assets build
 
 install-linter:
-	which golangci-lint || curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/master/install.sh | sh -s -- -b $$(go env GOPATH)/bin v1.55.0
+	$$(go env GOPATH)/bin/golangci-lint version 2>/dev/null | grep -q "version $(GOLANGCI_LINT_VERSION) " || \
+		go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v$(GOLANGCI_LINT_VERSION)
 
 clean:
 	rm -rf changelog_embed.go
@@ -21,10 +23,9 @@ test:
 
 vet: install-linter generate
 	go vet ./...
-	golangci-lint -E bodyclose,misspell,gofmt,golint,unconvert,goimports,depguard,interfacer run --timeout 30m --skip-files content_cars_skins.go,plugin_kissmyrank_config.go,plugin_realpenalty_config.go
+	$$(go env GOPATH)/bin/golangci-lint run ./...
 
 generate:
-	go get -u github.com/mjibson/esc
 	go generate ./...
 
 assets:

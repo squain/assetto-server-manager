@@ -12,8 +12,10 @@ clean:
 	rm -rf static/static_embed.go
 	rm -rf typescript/.gulp-cache
 
-run:
+build:
 	go build -ldflags "-s -w -X github.com/JustaPenguin/assetto-server-manager.BuildVersion=${VERSION} ${LDFLAGS}"
+
+run: build
 	FILESYSTEM_HTML=true DEBUG=true ./server-manager
 
 assets:
